@@ -305,7 +305,7 @@ export function NativeChatNoticeRow({
   const failure = readWholeAgentSessionFailureFact(block.failure)
   const tooOld = ownCliTooOld(failure)
   if (tooOld) {
-    return <NativeChatModelCliTooOldCard tooOld={tooOld} />
+    return <NativeChatModelCliTooOldCard tooOld={tooOld} rowId={messageId} />
   }
   const stopWords = orcaStop
     ? nativeChatOrcaStopWords(

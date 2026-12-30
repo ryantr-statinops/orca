@@ -79,7 +79,12 @@ export type AgentCliUpdatesSlice = {
   /** Clears cached CLI update state when background agent CLI update checks are turned off. */
   clearAgentCliUpdates: () => void
   /** Resolves true once the host reports the CLI current. */
-  runAgentCliUpdate: (target: RuntimeClientTarget, agent: AgentCliUpdateAgent) => Promise<boolean>
+  runAgentCliUpdate: (
+    target: RuntimeClientTarget,
+    agent: AgentCliUpdateAgent,
+    /** The chat whose refused request the host carries on once the update lands. */
+    sessionId?: string
+  ) => Promise<boolean>
 }
 
 export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCliUpdatesSlice> = (
@@ -314,7 +319,7 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
       })
     },
 
-    runAgentCliUpdate: async (target, agent) => {
+    runAgentCliUpdate: async (target, agent, sessionId) => {
       const key = agentCliUpdateHostKey(target)
       const host = get().agentCliUpdates.get(key)
       const phase = host?.runs[agent]?.phase
@@ -332,7 +337,7 @@ export const createAgentCliUpdatesSlice: StateCreator<AppState, [], [], AgentCli
         callRuntimeRpc<AgentCliUpdateRunResult>(
           environmentId ? { kind: 'environment', environmentId } : target,
           'agentCliUpdate.run',
-          { agent },
+          { agent, ...(sessionId ? { sessionId } : {}) },
           { timeoutMs: 30_000, responseTimeoutMs: AGENT_CLI_UPDATE_RUN_TIMEOUT_MS }
         )
       ).finally(release)
