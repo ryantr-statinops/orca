@@ -1,4 +1,10 @@
-import { restartNoteWriter } from './structured-agent-session-continuation-verdict'
+import { track } from '../../../telemetry/client'
+import {
+  AGENT_SESSION_RESTART_CONTINUATION_NOTE,
+  AGENT_SESSION_UPDATE_NOTES
+} from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
+import { RESTART_CONTINUATION_ROW_PREFIX } from '#shared/agent-session/lifecycle/stopping/agent-session-stop-row-identity'
+import { AGENT_JOURNAL_THREAD_SCOPE } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionJournal } from '../../agent-session-journal/store/journal-store'
 import { randomUUID } from 'node:crypto'
@@ -10,11 +16,23 @@ import {
   continuationDeps,
   RestartContinuationSupersededError,
   startStructuredAgentSessionContinuation,
+  type StructuredAgentSessionContinuationDeps,
   type StructuredAgentSessionContinuationHost
 } from './structured-agent-session-restart-continuation'
 
 // Idle Stop writes no journal row. Concurrent presses share its cancellation boundary.
 export const claudeUpdatePresses = new WeakMap<AgentSessionJournal, symbol>()
+
+// The refused message last counted, so presses from two devices count once.
+const counted = new WeakMap<AgentSessionJournal, string>()
+
+const count = (after_update: 'went_on' | 'could_not' | 'skipped'): void => {
+  try {
+    track('claude_added_model_refused', { after_update })
+  } catch {
+    // Telemetry never breaks the follow-up.
+  }
+}
 
 export async function continueAfterClaudeUpdate(
   host: StructuredAgentSessionContinuationHost,
@@ -24,9 +42,10 @@ export async function continueAfterClaudeUpdate(
   retry?: string
 ) {
   const journal = host.sessions.get(sessionId)?.journal
-  if (!journal || !available()) {
+  if (!journal) {
     return
   }
+  const openAtPress = available()
   const press = claudeUpdatePresses.get(journal) ?? Symbol()
   claudeUpdatePresses.set(journal, press)
   const target = await journal.reads.claudeUpdate()
@@ -40,6 +59,7 @@ export async function continueAfterClaudeUpdate(
   }
   const admitting = () => {
     if (
+      !openAtPress ||
       claudeUpdatePresses.get(journal) !== press ||
       host.sessions.get(sessionId)?.journal !== journal ||
       !available()
@@ -47,7 +67,6 @@ export async function continueAfterClaudeUpdate(
       throw new RestartContinuationSupersededError()
     }
   }
-  admitting()
   const beforeRun = async () => {
     admitting()
     const latest = await journal.reads.claudeUpdate()
@@ -57,8 +76,14 @@ export async function continueAfterClaudeUpdate(
     ) {
       throw new RestartContinuationSupersededError()
     }
+    counted.set(journal, submission.clientMessageId)
+    if (turnItemId) {
+      // Just before the request itself, so nothing about the reply is ever drawn first.
+      await row.save(AGENT_SESSION_RESTART_CONTINUATION_NOTE).catch(() => undefined)
+    }
   }
   const clientOperationId = createStructuredAgentSessionOperationId(randomUUID, host.now())
+  const row = updateNoteRow(host, journal, sessionId, clientOperationId)
   const send = (body: AgentJournalMessageItem) =>
     host.send({
       ...structuredAgentSessionMessageSendMutation({
@@ -75,27 +100,88 @@ export async function continueAfterClaudeUpdate(
       beforeRun,
       ...(turnItemId ? {} : { personsMessage: true as const })
     })
-  if (!turnItemId) {
-    const body = card?.body ?? (await journal.reads.submissionBody(submission.clientMessageId))
-    if (body && !body.from && !body.origin && !body.command) {
+  const goOn = async (): Promise<boolean | null> => {
+    admitting()
+    if (!turnItemId) {
+      const body = card?.body ?? (await journal.reads.submissionBody(submission.clientMessageId))
+      if (!body || body.from || body.origin || body.command) {
+        return null
+      }
       // Admission takes the card in the same write, so a Send pressed on it cannot send it twice.
       const carriedCards = card && [{ messageId: card.messageId, fingerprint: card.fingerprint }]
-      await send({ ...body, carriedCards })
+      return (await send({ ...body, carriedCards })).ok
     }
-    return
-  }
-  const started = await startStructuredAgentSessionContinuation(
-    {
+    const deps: StructuredAgentSessionContinuationDeps = {
       ...continuationDeps(host, async () => true),
       send: ({ body }) => send(body),
-      note: restartNoteWriter(host, 'claude-update:'),
+      note: (_id, text, tone) => row.save(text, tone),
       liftRestartHold: async () => {}
-    },
-    sessionId,
-    { claudeUpdate: true },
-    clientOperationId
-  )
-  if ('verdict' in started) {
-    await started.verdict()
+    }
+    const started = await startStructuredAgentSessionContinuation(
+      deps,
+      sessionId,
+      { claudeUpdate: true },
+      clientOperationId
+    )
+    const outcome = 'verdict' in started ? await started.verdict() : started.done
+    if (
+      outcome?.rejectedMessageId &&
+      deps.startFailureSaved(sessionId, outcome.rejectedMessageId)
+    ) {
+      await row.remove()
+    }
+    return outcome?.outcome === 'continued'
   }
+  try {
+    const wentOn = await goOn()
+    count(wentOn === null ? 'skipped' : wentOn ? 'went_on' : 'could_not')
+  } catch (error) {
+    if (!(error instanceof RestartContinuationSupersededError)) {
+      count('could_not')
+    } else if (row.saved()) {
+      await row.remove()
+      count('skipped')
+    } else if (counted.get(journal) !== submission.clientMessageId) {
+      counted.set(journal, submission.clientMessageId)
+      count('skipped')
+    }
+    throw error
+  }
+}
+
+/** One row per press: saved with the request, rewritten if it fails, gone when the chat already says why. */
+function updateNoteRow(
+  host: StructuredAgentSessionContinuationHost,
+  journal: AgentSessionJournal,
+  sessionId: string,
+  continuationId: string
+) {
+  const identity = {
+    provider: 'orca' as const,
+    clientMessageId: `${RESTART_CONTINUATION_ROW_PREFIX}claude-update:${sessionId}:${continuationId}`
+  }
+  let saved: string | null = null
+  const save = async (note: string, tone?: 'error' | 'warning'): Promise<void> => {
+    const fence = host.conversationFence(sessionId)
+    if (fence === null || saved === note) {
+      return
+    }
+    await journal.appendItem(
+      identity,
+      {
+        kind: 'status',
+        text: AGENT_SESSION_UPDATE_NOTES.get(note) ?? note,
+        ...(tone ? { tone } : {})
+      },
+      { fence, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
+    )
+    saved = note
+  }
+  const remove = async (): Promise<void> => {
+    const fence = host.conversationFence(sessionId)
+    if (saved !== null && fence !== null) {
+      await journal.appendTombstone(identity, { fence })
+    }
+  }
+  return { save, remove, saved: () => saved !== null }
 }

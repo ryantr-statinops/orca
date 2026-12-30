@@ -206,7 +206,7 @@ export function telemetryEventSampleRate(
     const slot = workflowOutcomeSlotFromProps(name, props)
     return slot === null || workflowOutcomeSlotsSeen.has(slot) ? 0 : 1
   }
-  if (name === 'claude_added_model_refused') {
+  if (name === 'claude_added_model_refused' && !('after_update' in props)) {
     return addedModelRefusedRate(savedTelemetry(), now)
   }
   if (name === 'deleted_chats_discard') {
@@ -230,7 +230,7 @@ export function noteTelemetryEventQueued(
     unattributedHookReasonsSeen.add(stringProp(props, 'reason') ?? '')
     return
   }
-  if (name === 'claude_added_model_refused') {
+  if (name === 'claude_added_model_refused' && !('after_update' in props)) {
     addedModelRefusedDay = utcDayNumber(now)
     const { telemetry } = store.getSettings()
     try {

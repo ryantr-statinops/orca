@@ -126,7 +126,8 @@ export async function beginStructuredAgentSessionInputHandover(
           startKey = next.clientMessageId
         ) =>
           failedStructuredAgentSessionInputContinuation(
-            session.journal,
+            session,
+            next.clientMessageId,
             failureTextContext,
             cause,
             fence,

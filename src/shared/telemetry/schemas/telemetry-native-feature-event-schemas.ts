@@ -83,9 +83,13 @@ export const nativeChatSwitchOutcomeSchema = lazyZodSchema(() =>
     })
     .strict()
 )
-/** A Claude older than the first to list a model on Orca's list refused it; at most once a day on a fixed 5% of installs. */
+/** A Claude older than the first to list a model on Orca's list refused it; at most once a day on a fixed 5% of installs.
+ *  `after_update` rows instead say, for every install, whether a refused chat went on once Orca updated Claude. */
 export const claudeAddedModelRefusedSchema = lazyZodSchema(() =>
-  z.object({ sample_rate: z.literal(0.05) }).strict()
+  z.union([
+    z.object({ sample_rate: z.literal(0.05) }).strict(),
+    z.object({ after_update: z.enum(['went_on', 'could_not', 'skipped']) }).strict()
+  ])
 )
 export const nativeChatEventSchemas = {
   native_chat_toggled: nativeChatToggledSchema,
