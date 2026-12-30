@@ -700,6 +700,12 @@
       "unavailable": "Visualisation indisponible"
     },
     "notice": {
+      "modelRequiresCliVersion": "{{model}} nécessite {{cli}} {{minVersion}} ou une version ultérieure.",
+      "modelRequiresNewerCli": "{{model}} nécessite une version plus récente de {{cli}}.",
+      "cliUpdatedSendAgain": "{{cli}} a été mis à jour. Renvoyez le message.",
+      "cliUpdatedNewChat": "{{cli}} a été mis à jour. Démarrez un nouveau chat pour utiliser la nouvelle version.",
+      "cliUpdated": "{{cli}} a été mis à jour.",
+      "cliUpdatedSendMessage": "{{cli}} a été mis à jour. Envoyez un message pour poursuivre.",
       "configurationWarning": "{{agent}} : avertissement de configuration. Voir les détails.",
       "deprecationNotice": "{{agent}} : avis de dépréciation. Voir les détails.",
       "compaction": "Contexte compacté",
@@ -763,6 +769,12 @@
     "interruptedContinue": {
       "failed": "Impossible de poursuivre cette conversation. Réessayez ou envoyez un message.",
       "explanation": "Continuez, et l'agent vérifiera d'abord si sa dernière étape s'est terminée."
+    },
+    "updateNote": {
+      "continued": "Il a été demandé à l’agent de poursuivre.",
+      "refused": "Ce chat n’a pas pu se poursuivre. Envoyez un message pour le poursuivre.",
+      "unconfirmed": "Il a été demandé à cet agent de poursuivre après la mise à jour, mais rien ne confirme qu’il l’a fait. Vérifiez sa dernière réponse avant d’envoyer un autre message.",
+      "notConnected": "Ce chat n’a pas pu se reconnecter après la mise à jour ; il n’a donc pas été demandé à l’agent de poursuivre."
     },
     "restartNote": {
       "continued": "Il a été demandé à l’agent de poursuivre après le redémarrage.",

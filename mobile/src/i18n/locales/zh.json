@@ -620,6 +620,12 @@
       "unavailable": "可视化不可用"
     },
     "notice": {
+      "modelRequiresCliVersion": "{{model}} 需要 {{cli}} {{minVersion}} 或更高版本",
+      "modelRequiresNewerCli": "{{model}} 需要更新版本的 {{cli}}",
+      "cliUpdatedSendAgain": "{{cli}} 已更新，请重新发送",
+      "cliUpdatedNewChat": "{{cli}} 已更新，请开始新聊天以使用新版本",
+      "cliUpdated": "{{cli}} 已更新",
+      "cliUpdatedSendMessage": "{{cli}} 已更新，请发送一条消息来继续",
       "configurationWarning": "{{agent}} 配置警告。查看详情",
       "deprecationNotice": "{{agent}}：弃用通知。查看详情",
       "compaction": "上下文压缩",
@@ -683,6 +689,12 @@
     "interruptedContinue": {
       "failed": "无法继续此聊天。请重试，或发送一条消息",
       "explanation": "继续后，智能体会先检查其上一步是否已完成"
+    },
+    "updateNote": {
+      "continued": "已让智能体继续",
+      "refused": "无法继续此聊天，请发送一条消息来继续",
+      "unconfirmed": "更新后已让此智能体继续，但无法确认它是否已继续，请先查看它的最新回复，再发送下一条消息",
+      "notConnected": "更新后无法重新连接此聊天，因此没有让智能体继续"
     },
     "restartNote": {
       "continued": "重启后已让智能体继续",

@@ -645,6 +645,12 @@
       "unavailable": "Görselleştirme kullanılamıyor"
     },
     "notice": {
+      "modelRequiresCliVersion": "{{model}} için {{cli}} {{minVersion}} veya üzeri gerekir.",
+      "modelRequiresNewerCli": "{{model}} için daha yeni bir {{cli}} sürümü gerekir.",
+      "cliUpdatedSendAgain": "{{cli}} güncellendi. Yeniden gönderin.",
+      "cliUpdatedNewChat": "{{cli}} güncellendi. Yeni sürümü kullanmak için yeni bir sohbet başlatın.",
+      "cliUpdated": "{{cli}} güncellendi.",
+      "cliUpdatedSendMessage": "{{cli}} güncellendi. Devam etmek için bir mesaj gönderin.",
       "configurationWarning": "{{agent}}: Yapılandırma uyarısı. Ayrıntıları görüntüleyin.",
       "deprecationNotice": "{{agent}}: Kullanımdan kaldırma bildirimi. Ayrıntıları görüntüleyin.",
       "compaction": "Bağlam sıkıştırıldı",
@@ -1236,6 +1242,12 @@
       "stillFailing": "Yeniden bağlandıktan sonra hâlâ başarısız.",
       "needsNewerOrca": "MCP sunucularını burada yönetmek için {{host}} üzerindeki Orca'yı güncelleyin.",
       "pasteHintCopyLink": "Tarayıcı otomatik olarak açılamadı. “Bağlantıyı kopyala” düğmesine dokunun, bağlantıyı tarayıcınızda açın, ardından son adresi buraya yapıştırın."
+    },
+    "updateNote": {
+      "continued": "Ajandan devam etmesi istendi.",
+      "refused": "Bu sohbet sürdürülemedi. Devam etmek için bir mesaj gönderin.",
+      "unconfirmed": "Güncellemenin ardından bu ajandan devam etmesi istendi ancak devam ettiği doğrulanmadı. Yeni bir mesaj göndermeden önce son yanıtını kontrol edin.",
+      "notConnected": "Güncellemenin ardından bu sohbete yeniden bağlanılamadığı için ajandan devam etmesi istenmedi."
     },
     "restartNote": {
       "continued": "Yeniden başlatmanın ardından ajandan devam etmesi istendi.",

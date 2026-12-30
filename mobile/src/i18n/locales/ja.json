@@ -690,6 +690,12 @@
       "unavailable": "ビジュアライゼーションを利用できません"
     },
     "notice": {
+      "modelRequiresCliVersion": "{{model}} には {{cli}} {{minVersion}} 以降が必要です。",
+      "modelRequiresNewerCli": "{{model}} には新しいバージョンの {{cli}} が必要です。",
+      "cliUpdatedSendAgain": "{{cli}} を更新しました。再送信してください。",
+      "cliUpdatedNewChat": "{{cli}} を更新しました。新しいバージョンを使うには、新しいチャットを開始してください。",
+      "cliUpdated": "{{cli}} を更新しました。",
+      "cliUpdatedSendMessage": "{{cli}} を更新しました。続けるにはメッセージを送信してください。",
       "configurationWarning": "{{agent}} の設定に関する警告。詳細を表示。",
       "deprecationNotice": "{{agent}} からの非推奨のお知らせ。詳細を表示。",
       "compaction": "コンテキストを圧縮しました",
@@ -753,6 +759,12 @@
     "interruptedContinue": {
       "failed": "このチャットを続行できませんでした。もう一度試すか、メッセージを送信してください。",
       "explanation": "続行すると、Agent はまず最後の手順が完了したかどうかを確認します。"
+    },
+    "updateNote": {
+      "continued": "Agent に続行を依頼しました。",
+      "refused": "このチャットを続行できませんでした。続けるにはメッセージを送信してください。",
+      "unconfirmed": "更新後、この Agent に続行を依頼しましたが、続行したかどうかは確認できていません。別のメッセージを送信する前に、最新の返信を確認してください。",
+      "notConnected": "更新後、このチャットに再接続できなかったため、Agent に続行を依頼していません。"
     },
     "restartNote": {
       "continued": "再起動後、Agent に続行を依頼しました。",

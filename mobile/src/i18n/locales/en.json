@@ -4354,6 +4354,8 @@
       "copyAndStartNewChat": "Copy & start new chat"
     },
     "notice": {
+      "cliUpdated": "{{cli}} updated.",
+      "cliUpdatedSendMessage": "{{cli}} updated. Send a message to continue.",
       "modelRequiresCliVersion": "{{model}} requires {{cli}} {{minVersion}} or later.",
       "modelRequiresNewerCli": "{{model}} requires a newer {{cli}}.",
       "cliUpdatedSendAgain": "{{cli}} updated. Send again.",
@@ -4501,6 +4503,12 @@
     "interruptedContinue": {
       "failed": "Couldn't continue this chat. Try again, or send a message.",
       "explanation": "Continue, and the agent first checks whether its last step finished."
+    },
+    "updateNote": {
+      "continued": "The agent was asked to continue.",
+      "refused": "This chat couldn't continue. Send a message to continue it.",
+      "unconfirmed": "This agent was asked to continue after the update, but there's no confirmation that it did. Check its latest reply before sending another message.",
+      "notConnected": "This chat couldn't reconnect after the update, so the agent wasn't asked to continue."
     },
     "restartNote": {
       "continued": "The agent was asked to continue after the restart.",

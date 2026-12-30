@@ -700,6 +700,12 @@
       "unavailable": "Visualización no disponible"
     },
     "notice": {
+      "modelRequiresCliVersion": "{{model}} requiere {{cli}} {{minVersion}} o posterior.",
+      "modelRequiresNewerCli": "{{model}} requiere una versión más reciente de {{cli}}.",
+      "cliUpdatedSendAgain": "{{cli}} se actualizó. Vuelve a enviar.",
+      "cliUpdatedNewChat": "{{cli}} se actualizó. Inicia un chat nuevo para usar la nueva versión.",
+      "cliUpdated": "{{cli}} se actualizó.",
+      "cliUpdatedSendMessage": "{{cli}} se actualizó. Envía un mensaje para continuar.",
       "configurationWarning": "{{agent}}: advertencia de configuración. Ver detalles.",
       "deprecationNotice": "{{agent}}: aviso de obsolescencia. Ver detalles.",
       "compaction": "Contexto compactado",
@@ -1711,6 +1717,12 @@
       "agentWorker": "Worker de {{agent}}",
       "openChat": "Abrir chat",
       "openWorker": "Abrir worker"
+    },
+    "updateNote": {
+      "continued": "Se pidió al agente que continuara.",
+      "refused": "Este chat no pudo continuar. Envía un mensaje para continuarlo.",
+      "unconfirmed": "Se pidió a este agente que continuara tras la actualización, pero no hay confirmación de que lo hiciera. Revisa su última respuesta antes de enviar otro mensaje.",
+      "notConnected": "Este chat no pudo volver a conectarse tras la actualización, así que no se pidió al agente que continuara."
     },
     "restartNote": {
       "continued": "Se pidió al agente que continuara tras el reinicio.",
