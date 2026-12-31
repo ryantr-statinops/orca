@@ -59,6 +59,7 @@ export type AppRelaunchReason =
   | 'profile-transfer'
   | 'renderer-launch-failed'
   | 'renderer-request'
+  | 'window-unresponsive'
   | 'windows-administrator'
   | 'wsl-drive-conversion'
   | 'distro-worktree-move'

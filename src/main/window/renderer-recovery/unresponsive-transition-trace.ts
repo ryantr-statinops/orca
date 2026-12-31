@@ -1,4 +1,6 @@
 import type { BrowserWindow } from 'electron'
+import { isFullAppWindowKind } from '../app-window-registry'
+import { askAboutStuckWindow, trackStuckWindow } from './stuck-window-prompt'
 import { recordCoalescedDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 
 // Coalesce hang flapping so it cannot evict the 30-entry breadcrumb ring.
@@ -18,9 +20,16 @@ export function trackSecondaryWindowUnresponsive(window: BrowserWindow, windowKi
   const reset = (): void => {
     unresponsiveSince = null
   }
+  const canAsk = isFullAppWindowKind(windowKind)
+  if (canAsk) {
+    trackStuckWindow(window)
+  }
   window.on('unresponsive', () => {
     unresponsiveSince ??= Date.now()
     record('unresponsive')
+    if (canAsk) {
+      void askAboutStuckWindow(window)
+    }
   })
   window.on('responsive', () => {
     if (unresponsiveSince === null) {

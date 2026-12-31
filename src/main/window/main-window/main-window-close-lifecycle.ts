@@ -18,6 +18,11 @@ import {
   settleRendererPreparationBeforeClose,
   setWindowCloseInFlight
 } from '../renderer-relays/native-unload-coordinator'
+import {
+  askAboutUnansweredClose,
+  askInsteadOfClosing,
+  clearStuckWindow
+} from '../renderer-recovery/stuck-window-prompt'
 import { createQuitRendererAckWatchdog, quitAttemptCoordinator } from '../quit-attempt-coordinator'
 
 export function installMainWindowCloseLifecycle(args: {
@@ -50,6 +55,14 @@ export function installMainWindowCloseLifecycle(args: {
       mainWindow.destroy()
     }
   })
+  const closeAckWatchdog = createQuitRendererAckWatchdog({
+    timeoutMs: QUIT_RENDERER_ACK_TIMEOUT_MS,
+    onTimeout: () => {
+      if (!disposed && !mainWindow.isDestroyed()) {
+        askAboutUnansweredClose(mainWindow)
+      }
+    }
+  })
   let lastAcknowledgedRequestId = 0
   // First request of the tracked close; any later ack proves the page received that close.
   let trackedCloseFirstRequestId = 0
@@ -59,6 +72,9 @@ export function installMainWindowCloseLifecycle(args: {
       trackedCloseFirstRequestId = requestId
     }
     setWindowCloseInFlight(rendererWebContents, { quitting })
+    if (!quitting) {
+      closeAckWatchdog.arm(requestId, null)
+    }
     return requestId
   }
   const onCloseRequestReceived = (event: Electron.IpcMainEvent, requestId: unknown): void => {
@@ -69,6 +85,8 @@ export function installMainWindowCloseLifecycle(args: {
       lastAcknowledgedRequestId = requestId
     }
     quitAckWatchdog.acknowledge(requestId)
+    closeAckWatchdog.acknowledge(requestId)
+    clearStuckWindow(mainWindow)
   }
 
   // The renderer may already be waiting on a durable checkpoint.
@@ -156,6 +174,15 @@ export function installMainWindowCloseLifecycle(args: {
     if (userQuitClose || windowCloseConfirmed || opts?.getIsQuitting?.()) {
       cancelPendingTrayClose(mainWindow)
     }
+    if (
+      !windowCloseConfirmed &&
+      !userQuitClose &&
+      !opts?.getIsQuitting?.() &&
+      askInsteadOfClosing(mainWindow)
+    ) {
+      e.preventDefault()
+      return
+    }
     // Alt+F4/programmatic closes need the same tray guard as the custom X.
     if (!windowCloseConfirmed && !userQuitClose && hideToTrayIfEnabled()) {
       e.preventDefault()
@@ -204,6 +231,7 @@ export function installMainWindowCloseLifecycle(args: {
       return
     }
     setWindowCloseInFlight(rendererWebContents, null)
+    closeAckWatchdog.clear()
     // A page that never received an ordinary close (e.g. not yet subscribed after reload) was not closing.
     if (!close.quitting && lastAcknowledgedRequestId < trackedCloseFirstRequestId) {
       return
@@ -314,6 +342,7 @@ export function installMainWindowCloseLifecycle(args: {
     mainWindow.removeListener('restore', onReactivate)
     mainWindow.removeListener('focus', onReactivate)
     quitAckWatchdog.clear()
+    closeAckWatchdog.clear()
     unregisterMainRequestClose()
     ipcMain.removeListener(confirmCloseChannel, onConfirmClose)
     ipcMain.removeListener(closeRequestReceivedChannel, onCloseRequestReceived)

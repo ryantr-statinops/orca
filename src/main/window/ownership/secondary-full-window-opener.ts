@@ -16,6 +16,10 @@ import { translateMain } from '../../i18n/main-i18n'
 import { openAppWindow } from '../app-window-factory'
 import { appWindowByKey, focusedFullWindow } from '../app-window-registry'
 import { resolveMainWindowZoomLevel } from '../secondary-window-zoom'
+import {
+  askInsteadOfClosing,
+  askUnlessWindowAnswers
+} from '../renderer-recovery/stuck-window-prompt'
 import { appWindowList } from '../window-list/app-window-list-coordinator'
 import {
   minimumSizeForAppWindowKind,
@@ -145,6 +149,10 @@ export function createSecondaryFullWindowOpener(deps: {
         quitClose.handleQuitClose(event)
         return
       }
+      if (askInsteadOfClosing(window)) {
+        event.preventDefault()
+        return
+      }
       if (
         !closingInFlight.has(windowKey) &&
         closingWindowQuitsApp({
@@ -176,7 +184,11 @@ export function createSecondaryFullWindowOpener(deps: {
       const bounds = safeWindowBoundsOf(window)
       void handleWindowClosing(windowKey, bounds)
         .then((transferred) => {
-          if (!transferred || window.isDestroyed()) {
+          if (window.isDestroyed()) {
+            return
+          }
+          if (!transferred) {
+            askUnlessWindowAnswers(window)
             return
           }
           bypassCloseKeys.add(windowKey)

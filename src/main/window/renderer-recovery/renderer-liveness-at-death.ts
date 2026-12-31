@@ -6,6 +6,7 @@ import {
   capturePtyTreeMemoryAtIncident,
   renamePtyTreeMemoryDetails
 } from '../../crash-reporting/memory/pre-gone-pty-tree-memory'
+import { askAboutStuckWindow, trackStuckWindow } from './stuck-window-prompt'
 import { UNRESPONSIVE_CRUMB_MIN_INTERVAL_MS } from './unresponsive-transition-trace'
 
 /** Windows killed/exit1 cannot identify Task Manager, EDR or Orca as the cause. Retain prior hang/load state to distinguish users terminating a frozen app from unexplained external kills. */
@@ -64,12 +65,15 @@ export function trackRendererLivenessAtDeath(
 
   // Chromium repeats `unresponsive` at most every 15s, on new input, so a declined attempt retries there.
   const recoverStalledInput = (): void => {
+    if (recoveringInput) {
+      return
+    }
     if (
-      recoveringInput ||
       !documentLoaded ||
       !canRecoverInput() ||
       inputRecoveryBreaker.recentRecoveryCount(now()) > 0
     ) {
+      void askAboutStuckWindow(window)
       return
     }
     recoveringInput = true
@@ -102,6 +106,8 @@ export function trackRendererLivenessAtDeath(
       .catch((error: unknown) => console.warn('[window] Input recovery failed:', error))
       .finally(() => {
         recoveringInput = false
+        // Recovery goes first because it loses nothing; a reload it starts clears the stuck state.
+        void askAboutStuckWindow(window)
       })
   }
 
@@ -205,6 +211,7 @@ export function trackRendererLivenessAtDeath(
   const onLoaded = (): void => {
     documentLoaded = !documentLoadFailed
   }
+  trackStuckWindow(window)
   window.on('unresponsive', onUnresponsive)
   window.on('responsive', onResponsive)
   contents.on('did-start-navigation', onNavigationStart)
